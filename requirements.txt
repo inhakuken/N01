@@ -1,2 +1,14 @@
-# 只有图片处理（Pillow）是可选依赖，不装也能跑，只是发图会被跳过
-Pillow>=9.0.0
+# 核心依赖
+pillow>=10.0            # 图片压缩；没装也能跑，只是不压
+
+# 可选：实时语音（call/）
+numpy>=1.26
+websockets>=12.0
+
+# 可选：WebRTC 通话（call/rtc_agent.py、call/rtc_token.py）
+# livekit>=1.0
+# livekit-api>=1.0
+
+# 可选：QQ 语音（SILK 编解码）。Windows 上没编译环境时，
+# 可以把 silk_python 解压到 qqbot/vendor/，qqbot/main.py 会自动加进 sys.path。
+# silk-python>=0.2.9

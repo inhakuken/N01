@@ -1,45 +1,27 @@
-# 参与贡献
+# 参与
 
-感谢你愿意花时间改进 N01。
+这是个个人项目，但欢迎 issue 和 PR。
 
-## 提 Issue
+## 提 issue 前
 
-- **先搜一下**有没有重复的 Issue。
-- 报 Bug 请附上：Python 版本、操作系统、复现步骤、完整报错。
-- **不要把 API Key、AppSecret、聊天记录贴进 Issue**，贴之前先打码。
-
-## 提 Pull Request
-
-1. Fork 本仓库，从 `main` 切一个分支，分支名用 `feat/xxx` 或 `fix/xxx`。
-2. 保持改动聚焦，一个 PR 只做一件事。
-3. 提交信息用中文或英文都行，但要能看懂改了什么。
-4. 提交前确认**没有把 `config.json`、`accounts.json`、`data/` 带进去**。
-
-```bash
-git add .
-git status          # 确认没有什么不该进仓库的文件
-git commit -m "fix: 修正历史窗口截断的边界"
-```
+- 先跑 `python tools/check_env.py`，它能查出大部分环境问题。
+- 贴日志时把 key、openid、聊天内容删掉。
 
 ## 代码约定
 
-- 只用标准库，别引入新的第三方依赖（Pillow / ffmpeg 保持可选）。
-- 注释和面向用户的文案用中文，跟现有风格保持一致。
-- 涉及提示词拼接的改动，尽量说明对前缀缓存命中率的影响。
+- 只用标准库 + `requirements.txt` 里的依赖。加依赖要先在 issue 里说清楚为什么。
+- 注释和文档用中文，和现有代码保持一致。
+- 提示词都在 `系统提示词/`，不要在 Python 里写死人设句子。
+- 改完跑一遍：
 
-## 提交信息风格
-
-```
-feat: 新增功能
-fix: 修 bug
-docs: 文档改动
-refactor: 重构（不改行为）
+```bash
+python -m compileall -q app call tools memory qqbot run.py
+python tools/check_env.py
 ```
 
-## 关于人设文件
+- 动了提示词，再跑 `python tools/check_names.py`（扫提示词里有没有写死的真名）。
 
-`系统提示词/` 下的是示例人设。如果你写了自己的人设想分享，欢迎 PR，但请注意不要在文件里留下真实姓名、住址、联系方式等个人信息。
+## PR
 
-## 安全
-
-如果发现安全漏洞（比如能绕过登录、能读到本地文件），**别开公开 Issue**，请通过 GitHub 的 Security Advisory 私下告知。
+- 一个 PR 只做一件事；行为变化请附带 before/after 的日志或截图。
+- 涉及记忆 / 打分的改动，说明它怎么影响 `data/scores.jsonl` 里的旧数据。

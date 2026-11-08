@@ -9,7 +9,7 @@
 
 命令行（在程序根目录执行）：
     python -m app.accounts list
-    python -m app.accounts add --uid 23 --name 同学A --role user
+    python -m app.accounts add --uid 23 --name 名字 --role user
     python -m app.accounts passwd --uid 00
     python -m app.accounts role --uid 23 --role admin
     python -m app.accounts remove --uid 23
@@ -141,16 +141,6 @@ def set_relation(uid: str, relation: str) -> bool:
     return True
 
 
-def set_name(uid: str, name: str) -> bool:
-    data = load()
-    u = find(data, uid)
-    if not u:
-        return False
-    u["name"] = (name or "").strip()
-    save(data)
-    return True
-
-
 def set_password(uid: str, password: str) -> bool:
     data = load()
     u = find(data, uid)
@@ -189,6 +179,33 @@ def public_list() -> list[dict]:
     return [{k: u.get(k) for k in
              ("uid", "name", "role", "relation", "openid", "union_openid", "created")}
             for u in load()["users"]]
+
+
+def profiles() -> dict[str, dict]:
+    """uid → 打分/提示词要用的资料（名字、关系、全名单）。
+
+    名单对所有人都一样；能不能说出去由提示词判断，不靠这里裁剪。
+    重启后 engine 的 _profiles 是空的，补打旧对话就从这里补。
+    """
+    users = public_list()
+    return {
+        str(u["uid"]): {
+            "uid": str(u["uid"]),
+            "name": u.get("name", ""),
+            "relation": u.get("relation", ""),
+            "roster": users,
+            "all_people": users,
+        }
+        for u in users
+    }
+
+
+def profile(uid: str) -> dict:
+    """单个 uid 的资料；账号不存在时也返回一个带 uid 的空壳。"""
+    return profiles().get(str(uid)) or {
+        "uid": str(uid), "name": "", "relation": "",
+        "roster": [], "all_people": []}
+
 
 
 # ---------------------------------------------------------------- 首次初始化

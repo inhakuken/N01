@@ -5,5 +5,9 @@
   "forward_url": "http://127.0.0.1:8765/api/bot/chat",
   "bot_token": "",
   "intents": 33554432,
-  "group_reply": false
+  "quote_reply": false,
+  "recall_command": true,
+  "typing_sim": true,
+  "typing_cps": 4.0,
+  "typing_max": 4.0
 }

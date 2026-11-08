@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>打电话</title>
+<style>
+  :root{
+    --bg:#0e1014; --panel:#171a21; --line:#242936;
+    --me:#3a5bd9; --her:#23283333; --text:#e8eaf0; --dim:#8a90a2; --ok:#4ade80; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2030,#0e1014 60%);
+    color:var(--text);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    height:100vh;display:flex;align-items:center;justify-content:center;
+  }
+  .phone{
+    width:min(430px,94vw);height:min(760px,94vh);background:var(--panel);
+    border:1px solid var(--line);border-radius:26px;display:flex;flex-direction:column;
+    overflow:hidden;box-shadow:0 30px 80px #0008;position:relative;
+  }
+  header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:10px;justify-content:space-between}
+  .who{display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);transition:.2s}
+  .dot.on{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+  .dot.err{background:var(--bad)}
+  .name{font-weight:600;letter-spacing:.02em}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11px;color:var(--dim);border:1px solid var(--line);
+    padding:2px 8px;border-radius:999px;white-space:nowrap}
+  #mode{background:#0e1014;border:1px solid var(--line);color:var(--dim);
+    font-size:11px;border-radius:8px;padding:3px 6px;outline:none;max-width:150px}
+  main{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+  .row{display:flex;max-width:100%}
+  .row.me{justify-content:flex-end}
+  .bubble{padding:9px 13px;border-radius:16px;max-width:82%;word-break:break-word;animation:in .18s ease-out}
+  .me .bubble{background:var(--me);border-bottom-right-radius:5px}
+  .her .bubble{background:var(--her);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .meta{font-size:11px;color:var(--dim);margin-top:4px;text-align:right}
+  .her .meta{text-align:left}
+  .sys{color:var(--dim);font-size:12px;text-align:center;padding:2px 0}
+  footer{border-top:1px solid var(--line);padding:12px 14px 18px;display:flex;flex-direction:column;gap:10px}
+  .compose{display:flex;gap:8px}
+  input[type=text]{flex:1;background:#0e1014;border:1px solid var(--line);color:var(--text);
+    padding:10px 13px;border-radius:12px;outline:none;font-size:14px}
+  input[type=text]:focus{border-color:#3b4a6b}
+  .send{background:#22283a;border:1px solid var(--line);color:var(--text);border-radius:12px;
+    padding:0 14px;cursor:pointer}
+  .callbar{display:flex;align-items:center;justify-content:center;gap:14px}
+  .call{width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;font-size:26px;
+    background:linear-gradient(160deg,#34d399,#059669);color:#04150e;
+    box-shadow:0 8px 24px #05966955;transition:transform .12s}
+  .call:active{transform:scale(.95)}
+  .call.hang{background:linear-gradient(160deg,#fb7185,#e11d48);color:#fff;box-shadow:0 8px 24px #e11d4855}
+  .level{width:120px;height:6px;border-radius:3px;background:#0e1014;overflow:hidden}
+  .level > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#facc15,#fb7185);transition:width .06s}
+  /* 自己的摄像头：右下角小窗，像视频通话里的“自己” */
+  #cam{position:absolute;right:14px;bottom:120px;width:112px;height:150px;
+    object-fit:cover;border-radius:14px;display:none;
+    border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px #000a;
+    transform:scaleX(-1);background:#000;z-index:9;
+    animation:camIn .18s ease-out}
+  #camWrap{position:absolute;right:20px;bottom:276px;display:none;z-index:9;
+    font-size:10px;letter-spacing:.08em;color:#9aa1b4;
+    text-shadow:0 1px 3px #000}
+  #camWrap.on{display:block}
+  .cam{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+    background:#0e1014;color:var(--text);cursor:pointer;font-size:18px}
+  .cam.on{background:#1d4ed8;border-color:#1d4ed8;box-shadow:0 0 16px #1d4ed877}
+  /* 只做透明度：带 transform 的动画会把 #cam 的镜像翻转覆盖掉 */
+  @keyframes camIn{from{opacity:0}to{opacity:1}}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .hint{font-size:11px;color:var(--dim);text-align:center}
+
+  /* ---------------- 手机：整屏，不要“手机套手机” ---------------- */
+  @media (max-width: 640px){
+    body{height:100vh;height:100dvh;align-items:stretch;justify-content:stretch;
+      overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+    .phone{width:100%;height:100vh;height:100dvh;border:none;border-radius:0;
+      box-shadow:none}
+    header{padding-top:max(12px,env(safe-area-inset-top));
+      padding-left:max(16px,env(safe-area-inset-left));
+      padding-right:max(16px,env(safe-area-inset-right));
+      gap:8px}
+    /* 窄屏别把四个东西挤在一行：谁在通话要看得清 */
+    .who{flex:1;min-width:0}
+    .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #mode{display:none}
+    .chips{display:none}
+    main{padding:14px 14px 8px}
+    footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+    /* 输入框 16px：iOS 低于这个字号会自动放大页面 */
+    .compose input{font-size:16px}
+    .call{width:74px;height:74px;font-size:30px;touch-action:manipulation}
+    .cam{width:50px;height:50px;font-size:20px;touch-action:manipulation}
+    .level{width:80px}
+    #cam{width:92px;height:124px;right:12px;bottom:132px}
+    #camWrap{right:16px;bottom:262px}
+    /* 通话中把地址栏那点空间也让给内容 */
+    .hint{font-size:10.5px}
+  }
+
+  /* 横屏：控件别顶到边上 */
+  @media (max-height: 520px){
+    .phone{height:100vh;height:100dvh}
+    header{padding-top:8px;padding-bottom:8px}
+    main{padding-top:8px}
+    .call{width:56px;height:56px;font-size:24px}
+    #cam{width:76px;height:100px;bottom:104px}
+    #camWrap{bottom:210px}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <a href="/" style="color:#8a90a2;text-decoration:none;font-size:13px;letter-spacing:.02em">‹ 返回</a>
+    <div class="who">
+      <span class="dot" id="dot"></span>
+      <span class="name" id="who">未连接</span>
+    </div>
+    <select id="mode" title="通话模式">
+      <option value="omni">端到端 Omni</option>
+    </select>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <main id="log"></main>
+  <div id="camWrap">自己</div>
+  <video id="cam" autoplay muted playsinline></video>
+
+  <footer>
+    <div class="compose">
+      <input id="say" type="text" placeholder="也可以打字说一句…" autocomplete="off">
+      <button class="send" id="sendBtn">发送</button>
+    </div>
+    <div class="callbar">
+      <div class="level"><i id="lvl"></i></div>
+      <button class="call" id="callBtn" title="拨号">📞</button>
+      <button class="cam" id="stopBtn" title="打断她">✋</button>
+      <button class="cam" id="camBtn" title="开摄像头">📷</button>
+    </div>
+    <div class="hint">建议戴耳机，避免回声触发自问自答</div>
+  </footer>
+</div>
+
+<script>
+const WS_URL = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/api/call";
+const $ = id => document.getElementById(id);
+const log = $("log");
+
+let ws = null, ctx = null, stream = null, proc = null, src = null;
+let inCall = false, playHead = 0, analyser = null, meterRAF = 0, muteNode = null;
+let noiseFloor = 4;
+let liveBubble = null;                      // 端到端模式下正在流式显示的回复
+const sources = new Set();                  // 正在播的音频块，打断时要停掉
+let bargeFrames = 0, bargeCooldown = 0;
+
+const mode = () => ($("mode") && $("mode").value) || "cascade";
+
+/* ---------------------------------------------------------------- 连接 */
+
+function connect() {
+  return new Promise(resolve => {
+    ws = new WebSocket(WS_URL);
+    ws.binaryType = "arraybuffer";
+
+    ws.onopen = () => {
+      setState("idle", "已连接");
+      send({ type: "hello", sr: ctx ? ctx.sampleRate : 48000, mode: mode() });
+      resolve(true);
+    };
+    ws.onclose = () => {
+      if (inCall) hangup(false);
+      setState("off", "连接断开");
+      ws = null;
+      resolve(false);
+    };
+    ws.onerror = () => setState("err", "连接失败");
+    ws.onmessage = ev => {
+      if (typeof ev.data === "string") onEvent(JSON.parse(ev.data));
+      else playPCM(ev.data);
+    };
+  });
+}
+
+function send(obj) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+function setState(kind, text) {
+  const dot = $("dot");
+  dot.className = "dot" + (kind === "on" ? " on" : kind === "err" ? " err" : "");
+  $("who").textContent = text;
+}
+
+/* ---------------------------------------------------------------- 事件 */
+
+function onEvent(ev) {
+  switch (ev.type) {
+    case "config":
+      $("chips").innerHTML = [
+        `ASR ${ev.asr}`,
+        ev.silence ? `断句 ${ev.silence}ms` : "",
+        ev.decouple ? "TTS 解耦" : "TTS 串行",
+      ].filter(Boolean).map(t => `<span class="chip">${t}</span>`).join("");
+      break;
+    case "ready":
+      if (ev.mode === "omni") {
+        $("chips").innerHTML = `<span class="chip">Omni</span>`
+          + (ev.voice ? `<span class="chip">${ev.voice}</span>` : "");
+      }
+      setState("on", "通话中");
+      addSys("接通了");
+      break;
+    case "user_started":
+      // 服务端 VAD 也听到你开口了：本地停播 + 让她那边也取消生成
+      if (sources.size) {
+        for (const n of sources) { try { n.stop(); } catch (e) {} }
+        sources.clear();
+        playHead = 0;
+        send({ type: "interrupt" });
+        bargeCooldown = performance.now() + 600;
+      }
+      break;
+    case "frame":
+      if (ev.n === 1 || ev.n % 10 === 0) {
+        addSys(`已让她看到 ${ev.n} 次画面`);
+      }
+      break;
+    case "warn":
+      addSys("× " + ev.message);
+      break;
+    case "user":
+      addBubble("me", ev.text, ev.source === "text" ? "打字" : (ev.ms ? `${(ev.ms/1000).toFixed(1)}s` : ""));
+      break;
+    case "reply_delta":
+      if (!liveBubble) liveBubble = addBubble("her", "", "");
+      liveBubble.textContent += ev.text;
+      log.scrollTop = log.scrollHeight;
+      break;
+    case "reply": {
+      const t = ev.timings || {};
+      const bits = [];
+      if (t.llm_ttft) bits.push(`LLM ${Math.round(t.llm_ttft)}ms`);
+      if (t.tts_first) bits.push(`首声 ${Math.round(t.tts_first)}ms`);
+      if (t.audio_s) bits.push(`音频 ${t.audio_s}s`);
+      if (ev.interrupted) bits.push("被打断");
+      if (liveBubble) {
+        liveBubble.textContent = ev.text || liveBubble.textContent;
+        if (bits.length) {
+          const m = document.createElement("div");
+          m.className = "meta";
+          m.textContent = bits.join(" · ");
+          liveBubble.appendChild(m);
+        }
+        liveBubble = null;
+      } else {
+        addBubble("her", ev.text, bits.join(" · "));
+      }
+      break;
+    }
+    case "error":
+      addSys("× " + ev.message);
+      setState("err", "出错了");
+      break;
+    case "closed":
+      addSys("通话结束");
+      setState("off", "已挂断");
+      break;
+  }
+}
+
+function addBubble(side, text, meta) {
+  const row = document.createElement("div");
+  row.className = "row " + side;
+  const b = document.createElement("div");
+  b.className = "bubble";
+  b.textContent = text;
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "meta";
+    m.textContent = meta;
+    b.appendChild(m);
+  }
+  row.appendChild(b);
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+  return b;
+}
+
+function addSys(text) {
+  const d = document.createElement("div");
+  d.className = "sys";
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ---------------------------------------------------------------- 播放 */
+
+function playPCM(buf) {
+  if (!ctx) return;
+  const i16 = new Int16Array(buf);
+  if (!i16.length) return;
+  const ab = ctx.createBuffer(1, i16.length, 24000);
+  const ch = ab.getChannelData(0);
+  for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 32768;
+  const node = ctx.createBufferSource();
+  node.buffer = ab;
+  node.connect(ctx.destination);
+  const t = Math.max(ctx.currentTime + 0.02, playHead);
+  node.start(t);
+  playHead = t + ab.duration;
+  sources.add(node);
+  node.onended = () => sources.delete(node);
+}
+
+/* 抢话：本地先静音，再通知服务端取消。
+   只等服务端 VAD 的话，来回要 200–400ms，听起来就是"慢半拍"。 */
+function bargeIn() {
+  for (const n of sources) { try { n.stop(); } catch (e) {} }
+  sources.clear();
+  playHead = 0;
+  send({ type: "interrupt" });
+  bargeCooldown = performance.now() + 600;
+}
+
+/* ---------------------------------------------------------------- 通话 */
+
+async function dial() {
+  // 上一通挂断后服务端会把 WS 关掉，这里先重连
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    const ok = await connect();
+    if (!ok) { addSys("连不上服务端，先确认 python -m call.gui.server 在跑"); return; }
+  }
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (e) {
+    addSys("麦克风打不开：" + e.message);
+    return;
+  }
+
+  src = ctx.createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 512;
+  src.connect(analyser);
+
+  proc = ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = e => {
+    if (!inCall) return;
+    const d = e.inputBuffer.getChannelData(0);
+    if (ws && ws.readyState === 1) ws.send(new Float32Array(d));
+  };
+  src.connect(proc);
+  // ScriptProcessor 必须接到 destination 才会跑，但直接接会把麦克风播到音箱里
+  // （自己听见自己、还可能啸叫）。中间串一个 0 增益的节点。
+  if (!muteNode) {
+    muteNode = ctx.createGain();
+    muteNode.gain.value = 0;
+    muteNode.connect(ctx.destination);
+  }
+  proc.connect(muteNode);
+
+  inCall = true;
+  playHead = 0;
+  $("callBtn").classList.add("hang");
+  $("callBtn").textContent = "✕";
+  send({ type: "hello", sr: ctx.sampleRate, mode: mode() });
+  meter();
+}
+
+function hangup(notify = true) {
+  inCall = false;
+  cancelAnimationFrame(meterRAF);
+  $("lvl").style.width = "0%";
+  for (const n of sources) { try { n.stop(); } catch (e) {} }
+  sources.clear();
+  playHead = 0;
+  stopCam();
+  if (proc) { proc.disconnect(); proc.onaudioprocess = null; proc = null; }
+  if (src) { src.disconnect(); src = null; }
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("callBtn").classList.remove("hang");
+  $("callBtn").textContent = "📞";
+  if (notify) send({ type: "hangup" });
+  setState("off", "未连接");
+}
+
+function meter() {
+  if (!analyser) return;
+  const a = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(a);
+  let peak = 0;
+  for (let i = 0; i < a.length; i++) peak = Math.max(peak, Math.abs(a[i] - 128));
+  $("lvl").style.width = Math.min(100, peak / 64 * 100) + "%";
+
+  // 自适应底噪：安静时会往下掉，说话时才越过门槛。
+  // 固定阈值在安静房间里太钝、在嘈杂环境里太灵敏。
+  if (peak < noiseFloor) noiseFloor = peak;
+  else noiseFloor += (peak - noiseFloor) * 0.0008;
+  const gate = Math.max(10, noiseFloor * 2.2);
+
+  const now = performance.now();
+  if (inCall && sources.size && now > bargeCooldown) {
+    if (peak > gate) {
+      bargeFrames++;
+      if (bargeFrames >= 2) {
+        bargeIn();
+        bargeFrames = 0;
+        if (ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: "barge", peak: peak,
+                                   gate: Math.round(gate),
+                                   noise: Math.round(noiseFloor) }));
+        }
+      }
+    } else {
+      bargeFrames = 0;
+    }
+  } else {
+    bargeFrames = 0;
+  }
+
+  meterRAF = requestAnimationFrame(meter);
+}
+
+/* ---------------- 视频：每隔几秒抽一帧发过去 ---------------- */
+let camStream = null, camTimer = 0, camIsScreen = false, camSkips = 0;
+const camCanvas = document.createElement("canvas");
+
+function camErrorText(e) {
+  const name = e && e.name;
+  if (name === "NotFoundError" || /device not found/i.test(String(e && e.message))) {
+    return "这台电脑上没有摄像头。";
+  }
+  if (name === "NotAllowedError") {
+    return "摄像头权限被拒绝了 —— 点地址栏左边的图标，把摄像头改成「允许」。";
+  }
+  if (name === "NotReadableError") {
+    return "摄像头被别的程序占着（另一个浏览器窗口或会议软件）。";
+  }
+  return "摄像头打不开：" + ((e && e.message) || e);
+}
+
+async function toggleCam() {
+  if (camStream) { stopCam(); return; }
+  if (!inCall) { addSys("先接通再开摄像头"); return; }
+
+  camIsScreen = false;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: "user" }
+    });
+  } catch (e) {
+    if (e && e.name === "NotFoundError") {
+      // 没有摄像头：问一句要不要把屏幕共享出去当画面
+      addSys("这台电脑没有摄像头，改成共享屏幕试试？");
+      try {
+        camStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        camIsScreen = true;
+      } catch (e2) {
+        addSys("那就不开画面了。用手机打开这个页面就能用前置摄像头。");
+        return;
+      }
+    } else {
+      addSys(camErrorText(e));
+      return;
+    }
+  }
+  const v = $("cam");
+  v.srcObject = camStream;
+  v.style.transform = camIsScreen ? "none" : "scaleX(-1)";
+  v.style.display = "block";
+  $("camWrap").classList.add("on");
+  $("camWrap").textContent = camIsScreen ? "屏幕" : "自己";
+  $("camBtn").classList.add("on");
+  camTimer = setInterval(captureFrame, 3000);
+  addSys(camIsScreen ? "共享屏幕开了，每 3 秒让她看一眼"
+                     : "摄像头开了，每 3 秒让她看一眼");
+}
+
+function stopCam() {
+  clearInterval(camTimer); camTimer = 0;
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  camIsScreen = false;
+  const v = $("cam");
+  if (v) {
+    v.srcObject = null;
+    v.style.display = "none";
+    v.style.transform = "scaleX(-1)";
+  }
+  const w = $("camWrap");
+  if (w) w.classList.remove("on");
+  $("camBtn").classList.remove("on");
+}
+
+function captureFrame() {
+  if (!inCall || !camStream) return;
+  const v = $("cam");
+  if (!v.videoWidth) {
+    camSkips++;
+    if (camSkips === 3) addSys("画面还没开始播放，等她再看几秒");
+    return;
+  }
+  camSkips = 0;
+  const w = 320, h = Math.round(v.videoHeight / v.videoWidth * w);
+  camCanvas.width = w; camCanvas.height = h;
+  camCanvas.getContext("2d").drawImage(v, 0, 0, w, h);
+  // kind 决定服务端给模型的那句说明：摄像头 vs 屏幕，不能混
+  send({ type: "frame", kind: camIsScreen ? "screen" : "camera",
+         data: camCanvas.toDataURL("image/jpeg", 0.6) });
+}
+
+/* ---------------------------------------------------------------- 交互 */
+
+$("camBtn").onclick = toggleCam;
+$("stopBtn").onclick = () => {
+  if (!inCall) { addSys("还没接通"); return; }
+  bargeIn();
+  addSys("（你打断了她）");
+};
+$("callBtn").onclick = () => (inCall ? hangup() : dial());
+
+/* 模式切换：换一条链路就得重连，服务端是建连时按 hello 选路的 */
+const savedMode = localStorage.getItem("callMode");
+if (savedMode) $("mode").value = savedMode;
+$("mode").onchange = () => {
+  localStorage.setItem("callMode", $("mode").value);
+  addSys("切换到 " + $("mode").options[$("mode").selectedIndex].text);
+  if (inCall) hangup(false);
+  if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+  connect();
+};
+
+function sendText() {
+  const el = $("say");
+  const text = el.value.trim();
+  if (!text) return;
+  el.value = "";
+  if (!inCall) {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    inCall = true;
+    $("callBtn").classList.add("hang");
+    $("callBtn").textContent = "✕";
+  }
+  send({ type: "say", text });
+}
+
+$("sendBtn").onclick = sendText;
+$("say").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
+
+connect();
+</script>
+</body>
+</html>

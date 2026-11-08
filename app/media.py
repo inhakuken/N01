@@ -1,10 +1,11 @@
 """media.py — 图片和视频的收、压、存。
 
 图片规则（按需求定死）：
-  · 字节数 ≤ 1MB 且分辨率没超限 → 原样保留，一个字节都不动
-  · 字节数 > 1MB → 压到 1MB 以下（先降质，不够再降分辨率）
-  · 长边超过 MAX_SIDE → 一律缩到这个尺寸
-  · 压过就记下来：原始大小 / 压缩后大小 / 原始尺寸，写进聊天记录
+  · 单边 ≤ 2000 且 ≤ 10MB → 原样保留，一个字节都不动
+  · 单边 > 2000 → 缩到 2000（视觉 token 跟像素数走，不缩会很贵）
+  · 体积 > 10MB → 压到 10MB 以下
+  · 压过就记下来：原始大小 / 压缩后大小、原始尺寸，写进聊天记录
+  · 动画 GIF 不当图片：抽几帧当图片发，见 gif_frames()
 
 视频规则：
   · 模型只吃图片，所以视频要**抽帧**当图片发
@@ -25,19 +26,28 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-COMPRESS_ABOVE = 1024 * 1024     # 超过 1MB 才压
-MAX_SIDE = 1024                  # 分辨率上限（长边）
+COMPRESS_ABOVE = 300 * 1024         # 超过 300KB 就压：带宽和视觉 token 都按这个走
+MAX_SIDE = 2000                     # 单边超过这个就缩（省视觉 token，不是为了压大小）
 QUALITY_STEPS = (85, 78, 70, 62, 55, 48)
-MAX_BYTES = 8 * 1024 * 1024      # 单张原图硬上限，超过直接拒
+MAX_BYTES = 20 * 1024 * 1024        # 单张原图硬上限，超过直接拒
 OK_MIME = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+GIF_FRAMES = 3                      # 动画 GIF 抽几帧
 
 MAX_VIDEO = 1024 * 1024 * 1024   # 视频上限 1GB —— 走文件流，不经 base64
 VIDEO_MIME = {"video/mp4", "video/quicktime", "video/webm", "video/x-msvideo"}
 VIDEO_FRAMES = 3                 # 抽几帧
+VIDEO_FRAME_SIDE = 1024          # 抽出来的帧缩到这个长边（帧是我们生成的，别让它们太大）
+
+# QQ 官方小表情。官方源只有 20×20、几 KB，直接发过去模型认不出表情，
+# 所以取第一帧、垫白底、放大到 FACE_SIDE 再发。
+FACE_URL = "https://qzonestyle.gtimg.cn/qzone/em/e{}.gif"
+FACE_SIDE = 180
+FACE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 
 class MediaError(ValueError):
@@ -61,6 +71,41 @@ def split_data_url(s: str) -> tuple[str, bytes]:
 
 def to_data_url(mime: str, raw: bytes) -> str:
     return f"data:{mime};base64," + base64.b64encode(raw).decode()
+
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+
+def urls_from_paths(base: Path, paths: list[str], limit: int = -1) -> list[str]:
+    """把存盘路径读回 data URL。limit < 0 表示不限，0 表示不带。"""
+    if limit == 0:
+        return []
+    out: list[str] = []
+    for rel in paths:
+        if limit > 0 and len(out) >= limit:
+            break
+        try:
+            p = base / str(rel)
+            suffix = p.suffix.lower()
+            if suffix not in IMAGE_SUFFIXES:
+                continue
+            raw = p.read_bytes()
+        except OSError:
+            continue
+        if suffix == ".gif":
+            frames = gif_frames(raw)
+            if frames:
+                for frame in frames:
+                    if limit > 0 and len(out) >= limit:
+                        break
+                    out.append(frame["data_url"])
+            else:
+                out.append(to_data_url("image/gif", raw))
+        else:
+            mime = {".png": "image/png", ".webp": "image/webp"}.get(
+                suffix, "image/jpeg")
+            out.append(to_data_url(mime, raw))
+    return out
 
 
 def _encode(img, quality: int) -> bytes:
@@ -107,7 +152,7 @@ def prepare(data_url: str) -> dict:
     if not (too_big or too_wide):
         return item                       # 达标，原样保留
 
-    # 1) 先按分辨率缩
+    # 1) 单边超 2000 先缩下来：视觉 token 跟像素数走，不缩会很贵
     if too_wide:
         scale = MAX_SIDE / max(w, h)
         w, h = max(1, int(w * scale)), max(1, int(h * scale))
@@ -121,14 +166,14 @@ def prepare(data_url: str) -> dict:
         bg.paste(work, mask=work.split()[-1])
         work = bg
 
-    # 2) 降质直到进 1MB
+    # 2) 降质直到进 10MB
     out = _encode(work, QUALITY_STEPS[0])
     for q in QUALITY_STEPS[1:]:
         if len(out) <= COMPRESS_ABOVE:
             break
         out = _encode(work, q)
 
-    # 3) 降质还不够（极少见），继续缩分辨率
+    # 3) 降质还不够（极少见），再缩分辨率
     guard = 0
     while len(out) > COMPRESS_ABOVE and max(work.size) > 320 and guard < 6:
         w2, h2 = int(work.size[0] * 0.75), int(work.size[1] * 0.75)
@@ -143,9 +188,98 @@ def prepare(data_url: str) -> dict:
         "w": work.size[0],
         "h": work.size[1],
         "compressed": True,
-        "why": ("太大" if too_big else "") + ("+分辨率超限" if too_wide else ""),
+        "why": ("太大" if too_big else "") + ("+单边超2000" if too_wide else ""),
     })
     return item
+
+
+def gif_frames(raw: bytes, n: int = GIF_FRAMES) -> list[dict]:
+    """动画 GIF → 均匀取 n 帧，每帧一个 prepare 过的 item。
+
+    不是动画（或者没装 Pillow）就返回空列表，调用方照常按一张图处理。
+
+    为什么要拆：视觉接口不播动画，整段 GIF 发过去只会取其中一帧；而 GIF 的
+    后续帧只记录变化区域，那边解码没按 disposal 规则叠回去，会拼出一张残图
+    —— 实测拿到过「头部掉落在地、身体呈白色且无头」这种描述。拆成独立帧就稳了。
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return []
+
+    try:
+        im = Image.open(io.BytesIO(raw))
+        total = int(getattr(im, "n_frames", 1))
+        if total <= 1:
+            return []
+        picks = ([0] if n <= 1
+                 else sorted({round(i * (total - 1) / (n - 1)) for i in range(n)}))
+        out: list[dict] = []
+        for k in picks:
+            im.seek(k)
+            buf = io.BytesIO()
+            im.convert("RGB").save(buf, format="JPEG", quality=85)
+            item = prepare(to_data_url("image/jpeg", buf.getvalue()))
+            item["why"] = f"GIF 第 {k + 1}/{total} 帧"
+            out.append(item)
+        return out
+    except Exception:
+        return []
+
+
+def qq_face(face_id: int, base: Path) -> dict | None:
+    """QQ 系统小表情 → 一张看得懂的 PNG，带磁盘缓存。
+
+    官方源只有 20×20、几 KB，原样发过去模型认不出是什么表情；这里取第一帧、
+    垫白底、放大到 FACE_SIDE 再发。下载失败返回 None —— 调用方照旧只给文字，
+    不会因为一个表情拿不到就把整轮对话卡住。
+
+    缓存落在 data/media/faces/{id}.png，同一个表情只下一次。
+    """
+    try:
+        fid = int(face_id)
+    except (TypeError, ValueError):
+        return None
+    if not 0 <= fid <= 9999:
+        return None
+
+    cache = base / "data" / "media" / "faces"
+    png = cache / f"{fid}.png"
+
+    if png.exists():
+        try:
+            return prepare(to_data_url("image/png", png.read_bytes()))
+        except Exception:
+            return None
+
+    try:
+        req = urllib.request.Request(FACE_URL.format(fid),
+                                     headers={"User-Agent": FACE_UA})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            blob = r.read(2 * 1024 * 1024)
+    except Exception:
+        return None
+
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(blob))
+        im.seek(0)                                   # 动图只要第一帧
+        big = im.convert("RGBA").resize((FACE_SIDE, FACE_SIDE), Image.LANCZOS)
+        canvas = Image.new("RGBA", big.size, (255, 255, 255, 255))
+        canvas.alpha_composite(big)
+        buf = io.BytesIO()
+        canvas.convert("RGB").save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+    except Exception:
+        return None
+
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+        png.write_bytes(png_bytes)
+    except OSError:
+        pass
+
+    return prepare(to_data_url("image/png", png_bytes))
 
 
 def save(base: Path, item: dict, tag: str = "") -> str:
@@ -168,17 +302,6 @@ def describe(item: dict) -> str:
         return f"{item['orig_w']}×{item['orig_h']}  {kb0}KB（原样）"
     return (f"{item['orig_w']}×{item['orig_h']} {kb0}KB → "
             f"{item['w']}×{item['h']} {kb1}KB（{item['why']}）")
-
-
-def read_as_data_url(base: Path, rel: str) -> str | None:
-    """把存过的图读回 data URL（调试或重放用）。"""
-    p = base / rel
-    if not p.exists():
-        return None
-    ext = p.suffix.lower().lstrip(".")
-    mime = {"png": "image/png", "webp": "image/webp",
-            "gif": "image/gif"}.get(ext, "image/jpeg")
-    return to_data_url(mime, p.read_bytes())
 
 
 # ---------------------------------------------------------------- 视频
@@ -265,7 +388,7 @@ def video_frames_file(src: Path, n: int = VIDEO_FRAMES) -> dict:
         # 不用 thumbnail 滤镜 —— 它按批挑一帧，短视频只出得来 1 张。
         fps = max(0.05, n / dur) if dur > 0 else 0.5
         cmd = [exe, "-y", "-i", str(src),
-               "-vf", f"fps={fps:.4f},scale={MAX_SIDE}:-2",
+               "-vf", f"fps={fps:.4f},scale={VIDEO_FRAME_SIDE}:-2",
                "-frames:v", str(n), "-q:v", "3", str(tmp / "f%02d.jpg")]
         subprocess.run(cmd, capture_output=True, timeout=180)
         frames = [f.read_bytes() for f in sorted(tmp.glob("f*.jpg"))[:n]]

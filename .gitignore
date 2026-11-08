@@ -1,37 +1,54 @@
-# 运行数据 —— 聊天记录、图片、视频、位置缓存，全在本机，不进仓库
-data/
-
-# 账号（含密码哈希和 openid）
+# ---------------- 本地配置 / 凭据：绝不入库 ----------------
+config.json
+config.json.*
 accounts.json
-
-# QQ 机器人的运行状态（去重用的消息 id）
+qqbot/config.json
 qqbot/state.json
+.env
+.env.*
 
-# 密钥
-api.txt
-*.key
+# ---------------- 运行时数据 ----------------
+data/
+*.log
 
-# 打包产物
+# ---------------- 她的表情包库（图片版权自备；清单是运行状态） ----------------
+stickers/stickers.json
+stickers/*.png
+stickers/*.jpg
+stickers/*.jpeg
+stickers/*.gif
+stickers/*.webp
+
+# ---------------- 语音 / 模型权重 ----------------
+tts/
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.gguf
+
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ---------------- 打包 / 备份 ----------------
 build/
 dist/
 *.spec
-
-# 编辑器 / 系统
-__pycache__/
-*.pyc
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# 私人人设（如果你把真正的角色文件放在这里，别提交）
+*.bak
+*.zip
+n01-migrate*
 persona.md
 
-# 本地配置（含 API key / AppSecret，公开仓库绝对不能提交）
-config.json
-qqbot/config.json
-.env
+# ---------------- 第三方（随环境安装，不随仓库分发） ----------------
+qqbot/vendor/
 
-# 虚拟环境
-.venv/
-venv/
+# ---------------- 系统 ----------------
+.DS_Store
+Thumbs.db
+desktop.ini

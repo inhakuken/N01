@@ -1,26 +1,22 @@
 """persona.py — 人设加载。
 
-人设和示例对话现在是分开的文件：
+2026-11-07 起只有一份人设：`人格本体.md`，所有人、所有身份都用它。
+以前那种「按关系挑一段示例对话」的做法已经拆掉了 —— 口气的差别只由
+「人物名单」里那句关系决定，不再靠换一份示例来演。
 
-    人格本体.md          设定部分，每轮都注入
-    示例_对uid00.md      和 uid00 说话时才注入
-    示例_对uidxx.md      和别的 uid 说话时才注入
+读进来的 md **只写 uid**（见 系统提示词/uid约定.md），这里换一次名字再交出去：
+    人格本体：uid00 的设计  →  那个人的名字
 
-好处：
-  · 改示例不用碰人设，改人设不用管示例
-  · 不想要的示例直接把 inject_examples 关掉
-  · token 账目清楚，各占多少一眼看得出来
-
-兼容旧格式：如果 人格本体.md 里还留着「## 对 uid00」这种段落，
-会自动就地拆开使用（不会写回文件）。
+全流程只有这一处换名；engine 那边拿到的已经是名字，不要再换一次
+（再换的话英文名会被当成新名字再补一遍空格）。
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
-HEAD = re.compile(r"^##\s*对\s*(uid\s*\d+|uid\s*xx.*?)\s*$", re.I)
+from . import people
+
 _cache: dict[str, tuple[float, str]] = {}
 
 
@@ -44,43 +40,44 @@ def _read(path) -> str:
     return text
 
 
-def split(text: str) -> tuple[str, dict[str, str], str]:
-    """把「主体 + ## 对 uid 段落」拆开。返回 (主体, {uid: 示例}, 其他示例)。"""
-    lines = text.splitlines()
-    starts: list[tuple[int, str]] = []
-    for i, line in enumerate(lines):
-        m = HEAD.match(line.strip())
-        if m:
-            starts.append((i, m.group(1)))
+def compose(cfg, uid: str | None = None, profile: dict | None = None) -> str:
+    """拼出这一轮要注入的人设：就是 人格本体.md 整篇。
 
-    if not starts:
-        return text.strip(), {}, ""
+    不按身份分示例了 —— 谁来都是这一个人格本体。关系只影响「人物名单」
+    里写的那一句（那是他和你是什么关系），不换口气。
 
-    body = "\n".join(lines[:starts[0][0]]).strip()
-    examples: dict[str, str] = {}
-    other = ""
-    for idx, (line_no, label) in enumerate(starts):
-        end = starts[idx + 1][0] if idx + 1 < len(starts) else len(lines)
-        chunk = "\n".join(lines[line_no:end]).strip()
-        if "xx" in label.lower():
-            other = chunk
-        else:
-            examples[re.sub(r"\D", "", label)] = chunk
-    return body, examples, other
-
-
-def compose(cfg, uid: str | None = None) -> str:
-    """拼出这一轮要注入的人设：主体 + 当前 uid 的示例。"""
+    uid 只用来换名字：uid00 → 那个人的名字。全流程只有这一处换名。
+    """
     uid = str(uid if uid is not None else cfg.uid)
+    profile = profile or {}
     body = _read(cfg.persona_file())
     if not body:
-        return "你是空。话很少，安静，用短句回答。"
+        return "你是空。用短句回答。"
+    return people.render(body, uid=uid, profile=profile)
 
-    part = ""
-    if cfg.inject_examples:
-        part = _read(cfg.example_file(uid))
 
-    return (body + "\n\n" + part).strip() if part else body
+# stable 段里放在人设后面的规则，按阅读顺序。
+RULE_SECTIONS = ("人物名单", "看法", "感知")
+
+
+def text_parts(rules: dict[str, str], uid: str, profile: dict | None,
+               web: str = "") -> str:
+    """规则那几段（人物名单 / 看法 / 感知 / 上网），换完名字拼成一段。
+
+    提醒：传进来的 rules 必须是**没换过名的原文**。换过头的话，
+    里面已经找不到 uid 了，再换一次什么也不会发生（但英文名的空格也补不回来）。
+    """
+    uid = str(uid or "")
+    profile = profile or {}
+    segs = [rules.get(name, "") for name in RULE_SECTIONS]
+    if web:
+        segs.append(web)
+    out = []
+    for seg in segs:
+        if not seg:
+            continue
+        out.append(people.render(seg, uid=uid, profile=profile))
+    return "\n\n".join(out)
 
 
 def report(cfg) -> str:
@@ -91,11 +88,12 @@ def report(cfg) -> str:
 
     body = _read(cfg.persona_file())
     lines = [f"人设主体   {len(body):>5} 字符  ~{tok(body)} tokens"]
-    for uid, name in (cfg.data.get("examples") or {}).items():
-        txt = _read(cfg._resolve(name))
-        lines.append(f"示例 {uid:<6} {len(txt):>5} 字符  ~{tok(txt)} tokens  {name}")
     full = compose(cfg)
     lines.append(f"当前注入   {len(full):>5} 字符  ~{tok(full)} tokens")
+    left = people.leftovers(full)
+    if left:
+        lines.append(f"没换掉的 uid：{', '.join(left[:8])}"
+                     f"{' …' if len(left) > 8 else ''}（账号表里没有这个人？）")
     return "\n".join(lines)
 
 

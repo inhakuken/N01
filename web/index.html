@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 伴侣</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>空 · N-01</title>
 <style>
   :root{
     --bg:#f2f9fb; --bg2:#e6f3f7;
@@ -62,8 +62,7 @@
   .card.tall{max-width:380px;max-height:88vh;overflow-y:auto}
 
   /* ---------------- 应用 ---------------- */
-  .app{width:100%;max-width:760px;height:100vh;display:flex;flex-direction:column;padding:0 20px}
-  header{display:flex;align-items:center;gap:10px;padding:20px 4px 13px;border-bottom:1px solid var(--line)}
+  .app{width:100%;max-width:760px;height:100vh;display:flex;flex-direction:column;padding:0 20px}  header{display:flex;align-items:center;gap:10px;padding:20px 4px 13px;border-bottom:1px solid var(--line)}
   .title{font-size:14px;letter-spacing:.22em}
   .title b{font-weight:600;letter-spacing:.22em}
   .spacer{margin-left:auto;display:flex;align-items:center;gap:12px}
@@ -85,6 +84,10 @@
   /* 气泡里的图/视频 */
   .bubble.has-pic{padding:8px}
   .bubble-img{display:block;max-width:100%;max-height:320px;border-radius:10px;margin:2px 0}
+.bubble-sticker{max-width:150px;max-height:150px;margin-top:6px}
+.bubble-voice{margin-top:6px}
+.bubble-draw{max-width:100%;max-height:360px;border-radius:10px;margin-top:6px}
+.voice-audio{width:220px;height:34px;display:block}
   .bubble-vid video{display:block;max-width:100%;max-height:320px;border-radius:10px}
   .bubble-vid{width:180px;height:110px;border-radius:10px;background:#e8f2f6;color:var(--muted);
     display:flex;align-items:center;justify-content:center;font-size:12px;letter-spacing:.1em;margin:2px 0}
@@ -96,15 +99,16 @@
 
   .composer{border-top:1px solid var(--line);padding:14px 0 16px;display:flex;flex-direction:column;gap:8px}
       .composer .row{display:flex;gap:10px;align-items:flex-end}
-      #pick{width:46px;height:46px;border:1px solid var(--line);background:#fff;border-radius:12px;
+      #pick,#callBtn{width:46px;height:46px;border:1px solid var(--line);background:#fff;border-radius:12px;
         color:var(--accent-deep);font-size:20px;line-height:1;cursor:pointer;flex:none}
-      #pick:hover{background:#f2fafc}
+      #pick:hover,#callBtn:hover{background:#f2fafc}
       #thumbs{display:flex;gap:8px;flex-wrap:wrap}
       #thumbs:empty{display:none}
       #thumbs .t{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;
         border:1px solid var(--line)}
       #thumbs .t img{width:100%;height:100%;object-fit:cover;display:block}
       #thumbs .t.vid{display:flex;align-items:center;justify-content:center;background:#e6f2f6;color:#3d7f93;font-size:22px}
+      #thumbs .t.aud{display:flex;align-items:center;justify-content:center;background:#eaf6ef;color:#3d8f6e;font-size:22px}
       #thumbs .t b{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;
         background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:18px;text-align:center;
         cursor:pointer;font-weight:400}
@@ -151,7 +155,39 @@
   .mini.danger{color:var(--danger)}
   .mini.danger:hover{border-color:var(--danger);color:var(--danger);background:#fdf6f5}
   .hint{font-size:11px;color:var(--muted);line-height:1.9;margin-top:18px}
+  .bandrow{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+  .bandrow .b-label{width:100%;margin:0 0 6px;font-size:13px}
+  .b-nums{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .b-nums input{width:66px;padding:6px 7px;font-size:12px}
+  .b-nums .b-gap{flex:1}
   code{background:#f4fafc;padding:1px 5px;border-radius:4px;font-size:10px}
+
+  /* ---------------- 手机 ---------------- */
+  @media (max-width: 640px){
+    body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+    .app{max-width:none;padding:0 12px;height:100vh;height:100dvh}
+    header{padding-top:max(16px,env(safe-area-inset-top))}
+    main{padding:16px 2px 8px}
+    /* 底部留出 iPhone 的小白条 */
+    .composer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+    /* 低于 16px 时 iOS 会在聚焦输入框时把整页放大 */
+    .composer input,.composer textarea{font-size:16px}
+    .drawer{width:100%;max-width:340px}
+    .card{max-width:calc(100vw - 24px)}
+    .card.tall{max-height:86vh;max-height:86dvh}
+    .voice-audio{width:min(220px,62vw)}
+    .bubble-vid{width:min(180px,56vw);height:auto;aspect-ratio:16/10}
+    .title{font-size:13px;letter-spacing:.16em}
+    .title b{letter-spacing:.16em}
+  }
+
+  /* 横屏：把纵向空间让给对话 */
+  @media (max-height: 520px){
+    .app{height:100vh;height:100dvh}
+    header{padding-top:10px;padding-bottom:8px}
+    main{padding-top:10px}
+    .hint{display:none}
+  }
 </style>
 </head>
 <body>
@@ -159,7 +195,7 @@
 <!-- ================= 首次配置 ================= -->
 <div class="login-wrap hidden" id="setup">
   <div class="card tall">
-    <div class="brand"><span class="dot"></span><b>AI 伴侣</b><span>初始化</span></div>
+    <div class="brand"><span class="dot"></span><b>空</b><span>N-01 · 初始化</span></div>
 
     <label>DeepSeek API Key</label>
     <input type="password" id="sKey" placeholder="sk-..." autocomplete="off">
@@ -175,9 +211,32 @@
     <div class="hint2" id="sModelTip"></div>
     <input type="hidden" id="sBase" value="https://api.deepseek.com">
 
+    <label>优先用哪个模型（没返回自动换下一个）</label>
+    <select id="sPrefer"></select>
+    <div class="hint2" id="sPreferTip">按顺序试。报错、超时、一个字没吐，都会自动换到列表里的下一个。</div>
+
+    <div class="sep2"></div>
+    <label>视频 / 音频理解（通义 Qwen-Omni，可留空）</label>
+    <input type="password" id="sOmniKey" placeholder="sk-..." autocomplete="off">
+    <div class="hint2">发视频或语音时，先让 Qwen3.8-Omni-Flash 写一段转述，再把这段字交给空。Key 去阿里云百炼控制台创建；留空＝不改。</div>
+    <input type="text" id="sOmniModel" placeholder="qwen3.8-omni-flash" autocomplete="off">
+
+    <div class="sep2"></div>
+    <label>画画（火山方舟 Seedream，可留空）</label>
+    <input type="password" id="sDrawKey" placeholder="ark-..." autocomplete="off">
+    <div class="hint2">她自己决定要不要画：回复里写 [画画:描述]，这一轮就多一张图。Key 去火山方舟控制台开通 Seedream 后创建；填了就等于打开，留空＝不改。</div>
+    <input type="text" id="sDrawModel" placeholder="doubao-seedream-5-0-flash-260915" autocomplete="off">
+    <div class="hint2">模型名和尺寸也可以在 config.json 里用 draw_model / draw_size 调。</div>
+
+    <div class="sep2"></div>
+    <label>语音（云端 TTS，可留空）</label>
+    <input type="text" id="sTtsWs" placeholder="业务空间 ID，比如 ws-xxxx" autocomplete="off">
+    <input type="text" id="sTtsVoice" placeholder="音色 ID，比如 qwen-audio-3.1-tts-flash-xxxx" autocomplete="off">
+    <div class="hint2">百炼控制台 →「业务空间」拿 ID、「音色复刻」拿音色 ID。Key 复用上面的 Omni key；填了音色就等于打开语音（本地 Qwen3 仍走 config.json）。</div>
+
     <div class="sep2"></div>
     <label>QQ 机器人 AppID（可留空）</label>
-    <input type="text" id="sAppid" placeholder="你的AppID">
+    <input type="text" id="sAppid" placeholder="你的 AppID">
     <label>QQ 机器人 Secret</label>
     <input type="password" id="sSecret" placeholder="ClientSecret" autocomplete="off">
     <label>机器人 token（服务器与 qqbot 共用，可留空＝只允许本机）</label>
@@ -193,7 +252,7 @@
 <!-- ================= 登录 ================= -->
 <div class="login-wrap" id="login">
   <div class="card">
-    <div class="brand"><span class="dot"></span><b>AI 伴侣</b><span>N-01</span></div>
+    <div class="brand"><span class="dot"></span><b>空</b><span>N-01</span></div>
     <label>账号</label>
     <input type="text" id="uid" placeholder="uid00" autocomplete="username" autofocus>
     <label>密码</label>
@@ -207,7 +266,7 @@
 <div class="app hidden" id="app">
   <header>
     <span class="dot"></span>
-    <span class="title"><b>AI 伴侣</b></span>
+    <span class="title"><b>空</b></span>
     <div class="spacer">
       <span class="who" id="who"></span>
       <span class="chip" id="roleChip">USER</span>
@@ -221,11 +280,12 @@
   <div class="composer">
     <div id="thumbs"></div>
     <div class="row">
-      <button id="pick" class="icon" title="发图片">＋</button>
+      <button id="callBtn" class="icon" title="打电话" onclick="location.href='/call'">📞</button>
+      <button id="pick" class="icon" title="发图片 / 视频 / 音频">＋</button>
       <textarea id="input" rows="1" placeholder="说点什么。"></textarea>
       <button id="send">发送</button>
     </div>
-    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="file" accept="image/*,video/*,audio/*" multiple hidden>
   </div>
   <footer id="foot"><span id="f-turns">—</span></footer>
 </div>
@@ -241,6 +301,8 @@
     <div class="mrow" data-go="self"><span>修改我的密码</span><span class="chev">›</span></div>
     <div class="sep"></div>
     <div class="mrow" data-go="setup"><span>接口与 QQ 机器人设置</span><span class="chev">›</span></div>
+    <div class="mrow" data-go="bands"><span>记忆分桶</span><span class="chev">›</span></div>
+    <div class="mrow" id="mReset"><span>重载记忆</span><span class="chev">›</span></div>
     <p class="hint">只有管理员能看这个面板。</p>
   </div>
 
@@ -268,7 +330,7 @@
   <div class="dv hidden" id="v-new">
     <div class="top"><button class="back" data-back>‹ 返回</button><h3>新建账号</h3></div>
     <label>uid</label><input type="text" id="nUid" placeholder="比如 23">
-    <label>名字</label><input type="text" id="nName" placeholder="比如 同学A">
+    <label>名字</label><input type="text" id="nName" placeholder="比如 小明">
     <label>和你的关系</label><input type="text" id="nRel" placeholder="同学 / 朋友 / 网友（可留空）">
     <label>QQ 机器人 openid</label><input type="text" id="nOpenid" placeholder="官方 openid，不是 QQ 号（可留空）">
     <label>角色</label>
@@ -290,6 +352,19 @@
     <div class="err" id="pErr"></div>
   </div>
 
+  <!-- 记忆分桶 -->
+  <div class="dv hidden" id="v-bands">
+    <div class="top"><button class="back" data-back>‹ 返回</button><h3>记忆分桶</h3></div>
+    <p class="hint">
+      桶内按「此刻多容易被想起来」排名，名额之外的不进快照。<br>
+      天数区间要首尾相接，中间空出来的那段年龄不会进快照。
+    </p>
+    <div id="bandRows"></div>
+    <button class="btn" id="bandSave">保存</button>
+    <div class="err" id="bandErr"></div>
+    <p class="hint" id="bandWarn"></p>
+  </div>
+
 </div>
 
 <script>
@@ -298,7 +373,7 @@ let me = null, busy = false;
 let stack = [], sel = null, passTarget = null, usersCache = [];
 
 function esc(s){ return String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-const VIEWS = ['menu','list','detail','new','pass'];
+const VIEWS = ['menu','list','detail','new','pass','bands'];
 
 /* ---------------- 登录 ---------------- */
 async function login(){
@@ -356,11 +431,32 @@ function addRow(who, text, opts){
   return b;
 }
 
+// 把一个存储路径变成能访问的 URL：
+//   data/media/... → /media/...      聊天里的图
+//   stickers/...   → /stickers/...   她的表情包（单独一块）
+function mediaUrl(p){
+  const s = String(p || '').replace(/^\.?\//, '');
+  if (s.startsWith('data/media/')) return '/media/' + s.slice(11);
+  if (s.startsWith('stickers/')) return '/stickers/' + s.slice(9);
+  if (s.startsWith('drawings/')) return '/drawings/' + s.slice(9);
+  return '/media/' + s;
+}
 // 在气泡里放一张图（data URL 或 /media/... 都可以）
-function addPic(bubble, src){
+// 她发了一条语音：气泡里放个小播放器
+function addVoice(bubble, src){
+  bubble.classList.add('has-pic');
+  const box = document.createElement('div');
+  box.className = 'bubble-voice';
+  const a = document.createElement('audio');
+  a.controls = true; a.preload = 'none'; a.src = src;
+  a.className = 'voice-audio';
+  box.appendChild(a);
+  bubble.appendChild(box);
+}
+function addPic(bubble, src, cls){
   bubble.classList.add('has-pic');
   const img = document.createElement('img');
-  img.className = 'bubble-img'; img.src = src; img.loading = 'lazy';
+  img.className = 'bubble-img' + (cls ? ' ' + cls : ''); img.src = src; img.loading = 'lazy';
   bubble.appendChild(img);
 }
 
@@ -387,6 +483,7 @@ function autoGrow(){ const i=$('input'); i.style.height='auto'; i.style.height=M
 /* ---------------- 图片 / 视频 ---------------- */
 let pics = [];            // 图片：[{data}]
 let vids = [];            // 视频：[{data, name}]，最多一个
+let auds = [];            // 音频：[{file, name}]，最多一个
 
 function renderThumbs(){
   const box = $('thumbs');
@@ -405,10 +502,25 @@ function renderThumbs(){
     x.onclick = () => { vids.splice(i,1); renderThumbs(); };
     d.append(x); box.append(d);
   });
+  auds.forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 't aud';
+    d.innerHTML = '<span>♪</span>';
+    const x = document.createElement('b'); x.textContent = '×';
+    x.onclick = () => { auds.splice(i,1); renderThumbs(); };
+    d.append(x); box.append(d);
+  });
 }
 
 function addFiles(files){
   for (const f of files){
+    if (f.type.startsWith('audio/') ||
+        /\.(mp3|m4a|wav|ogg|opus|aac|flac)$/i.test(f.name || '')){
+      if (auds.length >= 1) continue;
+      if (f.size > 100*1024*1024) { alert('音频太大了（上限 100MB）'); continue; }
+      auds.push({file: f, name: f.name});
+      renderThumbs();
+      continue;
+    }
     if (f.type.startsWith('video/')){
       if (vids.length >= 1) continue;
       if (f.size > 1024*1024*1024) { alert('视频太大了（上限 1GB）'); continue; }
@@ -429,9 +541,10 @@ async function send(){
   const text = $('input').value.trim();
   const images = pics.map(p => p.data);
   const pending = vids.slice();
-  if ((!text && !images.length && !pending.length) || busy) return;
+  const pendingAudio = auds.slice();
+  if ((!text && !images.length && !pending.length && !pendingAudio.length) || busy) return;
   busy = true; $('send').disabled = true; $('input').value=''; autoGrow();
-  pics = []; vids = []; renderThumbs();
+  pics = []; vids = []; auds = []; renderThumbs();
 
   // 先把图和视频画进自己的气泡 —— 之前只写一句「（图片）」，看不到东西
   const meBubble = addRow('me', text || '');
@@ -443,8 +556,16 @@ async function send(){
     localUrls.push(u);
     addVid(meBubble, u);
   });
+  pendingAudio.forEach(() => {
+    const t = document.createElement('div');
+    t.textContent = '♪ 语音';
+    t.style.cssText = 'font-size:12px;color:#3d8f6e;margin-top:4px';
+    meBubble.appendChild(t);
+  });
   const bubble = addRow('bot', ''); setCursor(bubble, true);
 
+  let typer = null;        // 打字机：模型的话按节奏一个个放出来
+  let notice = false;      // 这一句是提示（上传中/被打断/出错），不是她的话
   try {
     // 视频流式上传：浏览器直接把 File 作为 body 发，服务端边收边写盘
     const videoPaths = [];
@@ -458,13 +579,62 @@ async function send(){
       bubble.classList.remove('empty'); bubble.textContent = '';
     }
 
+    const audioPaths = [];
+    for (const a of pendingAudio){
+      bubble.textContent = '（上传音频…）'; bubble.classList.add('empty');
+      const up = await fetch('/api/upload', {method:'POST', body: a.file,
+        headers: {'X-Filename': a.name}});
+      const ud = await up.json().catch(() => ({}));
+      if (!up.ok || !ud.path){ bubble.textContent = '［上传失败］' + (ud.error || up.status); setCursor(bubble, false); return; }
+      audioPaths.push(ud.path);
+      bubble.classList.remove('empty'); bubble.textContent = '';
+    }
+
     const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({text, images, video_path: videoPaths})});
+      body: JSON.stringify({text, images, video_path: videoPaths, audio_path: audioPaths})});
     if (res.status === 401){ location.reload(); return; }
     if (!res.body) throw new Error('HTTP '+res.status);
 
     const reader = res.body.getReader(); const dec = new TextDecoder();
     let buf='', acc='', toolUsed=false;
+    const stickerSrcs = [];
+    let voiceSrc = '';
+    let drawSrc = '';
+    // 打字机：模型一次可能吐十几个字，直接塞进气泡就是「啪」一下全出来。
+    // 这里存成 full，按节奏一个字一个字放，看起来像在敲。
+    typer = (function(el){
+      let full = '', shown = 0, timer = null, closed = false, holding = false;
+      function paint(){
+        const rest = full.length - shown;
+        if (rest <= 0){
+          if (closed){ clearInterval(timer); timer = null; }
+          return;
+        }
+        // 堆得多就加快：一屏话不至于让人等半分钟
+        shown = Math.min(full.length, shown + Math.max(1, Math.ceil(rest / 60)));
+        el.textContent = full.slice(0, shown);
+        setCursor(el, true);          // textContent 会把光标冲掉，补回来
+        $('log').scrollTop = $('log').scrollHeight;
+      }
+      function start(){ if (!timer){ timer = setInterval(paint, 40); } }
+      start();
+      return {
+        push(s){
+          // 先出现的是「（上传视频…）」这种占位，真话来了要把它换掉，不是接在后面
+          if (holding){ full = ''; shown = 0; holding = false; }
+          full += s; start();
+        },
+        hold(t){ holding = true; full = t; shown = 0; el.textContent = ''; start(); },
+        full(){ return full; },
+        stop(){ closed = true; if (timer){ clearInterval(timer); timer = null; } },
+        async finish(){
+          closed = true;
+          while (timer){ await new Promise(r => setTimeout(r, 40)); }
+          el.textContent = full;
+          return full;
+        }
+      };
+    })(bubble);
     while (true){
       const {done, value} = await reader.read(); if (done) break;
       buf += dec.decode(value, {stream:true});
@@ -473,20 +643,63 @@ async function send(){
         const raw = buf.slice(0,i); buf = buf.slice(i+2);
         if (!raw.startsWith('data: ')) continue;
         const o = JSON.parse(raw.slice(6));
+        if (o.status){
+          notice = true;
+          typer.hold('（' + o.status + '）');
+          bubble.classList.add('empty');
+        }
         if (o.tool){
           toolUsed = true;
-          if (!acc){ bubble.textContent = '（翻找记忆…）'; bubble.classList.add('empty'); }
+          if (!acc){ notice = true; typer.hold('（翻找记忆…）'); bubble.classList.add('empty'); }
         }
         if (o.t){
-          if (!acc && toolUsed) bubble.classList.remove('empty');
-          acc += o.t; bubble.textContent = acc; setCursor(bubble, true); $('log').scrollTop=$('log').scrollHeight;
+          notice = false;                 // 真话来了，提示的标记撤掉
+          bubble.classList.remove('empty');
+          acc += o.t; typer.push(o.t); setCursor(bubble, true);
         }
-        if (o.error){ bubble.textContent = '［出错了］'+o.error; }
+        if (o.sticker && o.sticker.path){
+          // 她发了张表情包。先记下来，等正文收完再贴，免得被后面的 textContent 冲掉。
+          stickerSrcs.push(mediaUrl(o.sticker.path));
+        }
+        if (o.draw && o.draw.path){
+          // 她画了张图
+          drawSrc = mediaUrl(o.draw.path);
+        }
+        if (o.voice && o.voice.path){
+          // 她这一句是用声音说的
+          voiceSrc = mediaUrl(o.voice.path);
+        }
+        if (o.interrupted){
+          notice = true;
+          bubble.classList.remove('empty');
+          typer.hold('（被新消息顶掉了）');
+          setCursor(bubble, false);
+        }
+        if (o.error){ notice = true; typer.hold('［出错了］'+o.error); }
       }
     }
+    await typer.finish();
+    // 她照抄了「（语音）」这种标注就抹掉，别留在气泡里
+    if (/[（(]语音[）)]\s*$/.test(acc)){
+      acc = acc.replace(/[（(]语音[）)]\s*$/, '').replace(/\s+$/, '');
+      bubble.textContent = acc;
+      if (typer.full) typer.hold(acc);
+    }
     bubble.classList.remove('empty');
-    bubble.textContent = acc || '（没有回答）'; setCursor(bubble, false);
+    if (!notice && !acc && !stickerSrcs.length && !drawSrc && !voiceSrc){
+      bubble.textContent = '（没有回答）';
+    }
+    setCursor(bubble, false);
+    stickerSrcs.forEach(src => addPic(bubble, src, 'bubble-sticker'));
+    if (drawSrc){
+      const img = document.createElement('img');
+      img.className = 'bubble-draw'; img.src = drawSrc; img.loading = 'lazy';
+      bubble.appendChild(img);
+    }
+    if (voiceSrc) addVoice(bubble, voiceSrc);
+    if (stickerSrcs.length || voiceSrc || drawSrc) jumpBottom();
   } catch(e){
+    if (typer) typer.stop();            // 别让打字机的定时器在旁边偷偷改气泡
     bubble.textContent = '［连接失败］'+e.message; setCursor(bubble, false);
   } finally {
     busy = false; $('send').disabled = false; $('input').focus(); refreshStats();
@@ -507,9 +720,19 @@ async function loadHistory(){
       const meB = addRow('me', t.user, {noScroll: true});
       for (const m of (t.media || [])){
         if (m.type === 'video') addVid(meB, null);       // 历史里只放占位，不自动加载视频
-        else addPic(meB, '/media/' + m.path.replace(/^data\/media\//, ''));
+        else if (m.type === 'audio') { /* 语音不重放，正文里已有 [语音] 描述 */ }
+        else addPic(meB, mediaUrl(m.path));
       }
-      addRow('bot', t.reply, {noScroll: true});
+      const botB = addRow('bot', t.reply, {noScroll: true});
+      for (const m of (t.reply_media || [])){
+        addPic(botB, mediaUrl(m.path), 'bubble-sticker');
+      }
+      if (t.voice && t.voice.path) addVoice(botB, mediaUrl(t.voice.path));
+      if (t.draw && t.draw.path){
+        const di = document.createElement('img');
+        di.className = 'bubble-draw'; di.src = mediaUrl(t.draw.path);
+        di.loading = 'lazy'; botB.appendChild(di);
+      }
     }
     // 一次性跳到底：以前每加一行都滚一次，看起来就是「先跳到最上再滑到最下」
     log.scrollTop = log.scrollHeight;
@@ -520,7 +743,7 @@ async function refreshStats(){
   try {
     const r = await fetch('/api/stats'); if (!r.ok) return;
     const s = await r.json();
-    $('f-turns').textContent = `对话 ${s.turns} 轮 · 想起 ${s.recalls} 次`;
+    $('f-turns').textContent = `对话 ${s.turns} 轮 · 已打分 ${s.scored}`;
   } catch(e){}
 }
 
@@ -631,6 +854,17 @@ async function toggleRole(){
   if (u) openDetail(u);
 }
 
+async function resetMemory(){
+  const ok = confirm('清掉旧事快照和对话缓存，从文件重新读一遍？\n改完提示词、或者重打过分数之后用这个，不用重启服务。');
+  if (!ok) return;
+  const r = await fetch('/api/reset', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body:'{}'});
+  const d = await r.json();
+  closeDrawer();
+  if (!r.ok) return alert(d.error || '重载失败');
+  alert('已重载。下一句话就会用新的记忆。');
+}
+
 async function editOpenid(){
   const cur = sel.openid || '';
   const openid = prompt(`uid${sel.uid} 的 QQ 机器人 openid（留空解除绑定）`, cur);
@@ -697,6 +931,7 @@ document.querySelectorAll('[data-go]').forEach(el => {
     else if (go === 'new') { $('nErr').textContent=''; show('new'); }
     else if (go === 'self') openPass({uid: me.uid, self: true});
     else if (go === 'setup') { closeDrawer(); openSetup(); }
+    else if (go === 'bands') renderBands();
   };
 });
 document.querySelectorAll('[data-back]').forEach(el => el.onclick = back);
@@ -707,9 +942,58 @@ $('dRelation').onclick = editRelation;
 $('dOpenid').onclick = editOpenid;
 $('dRole').onclick = toggleRole;
 $('dRemove').onclick = removeUser;
+$('mReset').onclick = resetMemory;
+$('bandSave').onclick = saveBands;
 document.addEventListener('click', e => {
   if (!e.target.closest('#drawer') && !e.target.closest('#adminBtn')) closeDrawer();
 });
+
+/* ---------------- 记忆分桶 ---------------- */
+async function renderBands(){
+  const r = await fetch('/api/admin/bands');
+  if (!r.ok) return;
+  const {bands} = await r.json();
+  $('bandRows').innerHTML = bands.map(b => `
+    <div class="bandrow">
+      <input class="b-label" value="${esc(b.label)}" placeholder="桶名，会原样出现在她的提示词里">
+      <div class="b-nums">
+        <input class="b-from" type="number" min="0" value="${b.from}">
+        <span>到</span>
+        <input class="b-to" type="number" min="1" value="${b.to}">
+        <span>天</span>
+        <span class="b-gap"></span>
+        <span>名额</span>
+        <input class="b-cap" type="number" min="0" value="${b.cap}">
+      </div>
+    </div>`).join('');
+  $('bandErr').textContent = '';
+  $('bandWarn').textContent = '';
+  show('bands');
+}
+
+async function saveBands(){
+  const rows = [...$('bandRows').querySelectorAll('.bandrow')];
+  const bands = rows.map(el => ({
+    label: el.querySelector('.b-label').value.trim(),
+    from: parseInt(el.querySelector('.b-from').value, 10),
+    to: parseInt(el.querySelector('.b-to').value, 10),
+    cap: parseInt(el.querySelector('.b-cap').value, 10) || 0,
+  }));
+  $('bandErr').textContent = '保存中…';
+  $('bandWarn').textContent = '';
+  try{
+    const r = await fetch('/api/admin/bands', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({bands})
+    });
+    const d = await r.json();
+    if (!r.ok) { $('bandErr').textContent = d.error || '保存失败'; return; }
+    $('bandErr').textContent = '已保存，下一轮按新桶算。';
+    $('bandWarn').textContent = d.warning || '';
+  } catch(e){
+    $('bandErr').textContent = '请求失败：' + e.message;
+  }
+}
 
 /* ---------------- 初始化配置 ---------------- */
 
@@ -755,6 +1039,34 @@ function updateModelTip(){
   $('sModelTip').textContent = tip;
 }
 
+// 优先模型下拉：只列「配好了」的，标出谁在用
+function fillPrefer(models, prefer, current){
+  const sel = $('sPrefer');
+  sel.innerHTML = '';
+  const usable = (models || []).filter(m => m.enabled && m.model && m.base_url);
+  if (!usable.length){
+    sel.insertAdjacentHTML('beforeend',
+      `<option value="">（还没配第二个模型）</option>`);
+    sel.disabled = true;
+    $('sPreferTip').textContent =
+      '现在只有一个模型。要加备用模型，改 config.json 的 models。';
+    return;
+  }
+  sel.disabled = false;
+  usable.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.id;
+    o.textContent = `${m.label}（${m.model}）` + (m.has_key ? '' : ' · 没 key');
+    o.disabled = !m.has_key;
+    sel.appendChild(o);
+  });
+  const want = prefer || current || usable[0].id;
+  sel.value = [...sel.options].some(o => o.value === want && !o.disabled)
+    ? want : usable[0].id;
+  $('sPreferTip').textContent = usable.length > 1
+    ? `优先 ${sel.selectedOptions[0]?.textContent || ''}；它没返回就自动换下一个。`
+    : '现在只有一个模型。它没返回时没有备用的可换（可以在 config.json 的 models 里加）。';
+}
 async function loadSetup(){
   const r = await fetch('/api/setup');
   if (!r.ok) return null;
@@ -765,12 +1077,23 @@ async function openSetup(){
   const s = await loadSetup();
   if (s){
     fillModels('deepseek', s.model, s.base_url);
+    fillPrefer(s.models, s.model_prefer, s.model);
     $('sAppid').value = s.qq?.appid || '';
     $('sBot').value   = s.qq?.bot_token || '';
     $('sKey').value = '';
     $('sSecret').value = '';
     $('sKey').placeholder = s.has_key ? '已配置（留空＝不改）' : 'sk-...';
     $('sSecret').placeholder = s.qq?.has_secret ? '已配置（留空＝不改）' : 'ClientSecret';
+    $('sOmniKey').value = '';
+    $('sOmniKey').placeholder = s.omni?.has_key ? '已配置（留空＝不改）' : 'sk-...';
+    $('sOmniModel').value = s.omni?.model || 'qwen3.8-omni-flash';
+    $('sDrawKey').value = '';
+    $('sDrawKey').placeholder = s.draw?.has_key ? '已配置（留空＝不改）' : 'ark-...';
+    $('sDrawModel').value = s.draw?.model || '';
+    $('sTtsWs').value = s.tts?.workspace || '';
+    $('sTtsVoice').value = s.tts?.voice || '';
+    $('sTtsVoice').placeholder = s.tts?.enabled
+      ? '已配置（留空＝不改）' : '音色 ID，比如 qwen-audio-3.1-tts-flash-xxxx';
     $('setupErr').textContent = '';
   }
   $('login').classList.add('hidden');
@@ -787,7 +1110,19 @@ async function saveSetup(){
     model: $('sModel').value,
     base_url: $('sBase').value || PROVIDERS.deepseek.base,
     appid: $('sAppid').value.trim(),
+    omni_model: $('sOmniModel').value.trim() || 'qwen3.8-omni-flash',
+    model_prefer: $('sPrefer').value || '',
   };
+  const omniKey = $('sOmniKey').value.trim();
+  if (omniKey) body.omni_api_key = omniKey;
+  const drawKey = $('sDrawKey').value.trim();
+  if (drawKey) body.draw_api_key = drawKey;
+  const drawModel = $('sDrawModel').value.trim();
+  if (drawModel) body.draw_model = drawModel;
+  const ttsWs = $('sTtsWs').value.trim();
+  if (ttsWs) body.call_workspace_id = ttsWs;
+  const ttsVoice = $('sTtsVoice').value.trim();
+  if (ttsVoice) body.tts_voice = ttsVoice;
   // 留空＝不改：只有真填了才覆盖，避免把已配好的 secret 清掉
   if ($('sSecret').value.trim()) body.secret = $('sSecret').value.trim();
   if ($('sBot').value.trim())    body.bot_token = $('sBot').value.trim();
@@ -810,21 +1145,10 @@ async function saveSetup(){
       $('loginErr').textContent = '配置好了，登录吧。';
     }
   } catch(e){
-    $('setupErr').textContent = netError(e);
+    $('setupErr').textContent = e.message;
   } finally {
     $('setupSave').disabled = false;
   }
-}
-
-// fetch 在「服务没起来 / 窗口被关掉 / 端口不对」时抛 TypeError: Failed to fetch。
-// 这句话对用户毫无意义，翻成能照着做的提示。
-function netError(e){
-  if (e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(e.message || '')){
-    return '连不上本地服务（127.0.0.1:8765）。'
-         + '那个黑色的服务窗口是不是关了？重新双击 启动.bat，等两秒再点这里。';
-  }
-  if (/abort/i.test(e.name)) return '请求超时了，网络慢或者 key 测试太久。再点一次。';
-  return e.message || String(e);
 }
 
 async function testSetup(){
@@ -832,15 +1156,14 @@ async function testSetup(){
                 model: $('sModel').value,
                 base_url: $('sBase').value || PROVIDERS.deepseek.base};
   if (!body.api_key) delete body.api_key;
-  $('setupErr').textContent = '测试中…（最多等 30 秒）';
+  $('setupErr').textContent = '测试中…';
   try {
     const r = await fetch('/api/setup/test', {method:'POST',
       headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || `服务返回 ${r.status}`);
-    $('setupErr').textContent = d.ok ? `连通了，ta说：${d.reply || '（空）'}` : d.error;
+    const d = await r.json();
+    $('setupErr').textContent = d.ok ? `连通了，ta说：${d.reply || '（空）'}` : `不通：${d.error}`;
   } catch(e){
-    $('setupErr').textContent = netError(e);
+    $('setupErr').textContent = '请求失败：' + e.message;
   }
 }
 
