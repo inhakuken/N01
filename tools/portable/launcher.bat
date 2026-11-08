@@ -31,13 +31,13 @@ rem 已经在跑就只开页面
 netstat -ano | findstr /C:"127.0.0.1:8765" | findstr /C:"LISTENING" >nul 2>&1
 if not errorlevel 1 goto running
 
-echo 启动 N-01 网页 ...  http://127.0.0.1:8765
-start "N-01 web" cmd /k ""%PY%" run.py --no-browser"
+echo 启动 空 · Kong ...  http://127.0.0.1:8765
+start "Kong web" cmd /k ""%PY%" run.py --no-browser"
 
 rem 配了 QQ 机器人才起机器人
 if exist "qqbot\config.json" (
   echo 启动 QQ 机器人 ...
-  start "N-01 qqbot" cmd /k ""%PY%" qqbot\main.py"
+  start "Kong qqbot" cmd /k ""%PY%" qqbot\main.py"
 )
 
 ping -n 4 127.0.0.1 >nul

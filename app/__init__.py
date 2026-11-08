@@ -1,4 +1,4 @@
-"""空 · N-01 —— 本地对话程序。
+"""空 · Kong —— 本地对话程序。
 
     app/paths.py     路径
     app/config.py    配置与密钥

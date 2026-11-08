@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 N-01 打成一个 Windows 免安装包（国内镜像版）。
+"""把 空 · Kong 打成一个 Windows 免安装包（国内镜像版）。
 
     py -3 tools/build_portable.py            # 构建 + 自检 + 打包
     py -3 tools/build_portable.py --no-zip   # 只构建，方便调试

@@ -3,7 +3,7 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 
-echo Stopping N-01 ...
+echo Stopping Kong ...
 
 rem 8765 = 网页服务，9881 = 本地 TTS
 rem 正常退出时 server.py 的 finally 会关掉 TTS；这里兜底，防止强杀之后的残留

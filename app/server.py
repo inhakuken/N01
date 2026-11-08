@@ -1811,7 +1811,7 @@ def main() -> None:
 
     srv = _QuietServer((host, port), Handler)
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '') else host}:{port}"
-    print(f"空 · N-01   {url}")
+    print(f"空 · Kong   {url}")
     print("Ctrl+C 停止")
     _boot_log(f"启动 pid={os.getpid()} port={port}")
 
