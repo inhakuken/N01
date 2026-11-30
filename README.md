@@ -7,7 +7,8 @@
 ## 运行
 
 ```powershell
-cd ai-companion
+cd N01
+# 如果你本地文件夹叫 ai-companion，就 cd ai-companion
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
