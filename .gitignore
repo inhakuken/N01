@@ -1,54 +1,13 @@
-# ---------------- 本地配置 / 凭据：绝不入库 ----------------
-config.json
-config.json.*
-accounts.json
-qqbot/config.json
-qqbot/state.json
-.env
-.env.*
-
-# ---------------- 运行时数据 ----------------
 data/
-*.log
-
-# ---------------- 她的表情包库（图片版权自备；清单是运行状态） ----------------
-stickers/stickers.json
-stickers/*.png
-stickers/*.jpg
-stickers/*.jpeg
-stickers/*.gif
-stickers/*.webp
-
-# ---------------- 语音 / 模型权重 ----------------
-tts/
-*.pth
-*.pt
-*.onnx
-*.safetensors
-*.gguf
-
-# ---------------- Python ----------------
 __pycache__/
-*.py[cod]
-*.egg-info/
+*.pyc
 .venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-
-# ---------------- 打包 / 备份 ----------------
-build/
-dist/
-*.spec
-*.bak
-*.zip
-n01-migrate*
-persona.md
-
-# ---------------- 第三方（随环境安装，不随仓库分发） ----------------
-qqbot/vendor/
-
-# ---------------- 系统 ----------------
-.DS_Store
-Thumbs.db
-desktop.ini
+.idea/
+.vscode/
+# 电话模块本地配置（含 API Key）
+call/config.json
+# 记忆库（二进制，随数据走不随代码走）
+memory/data/
+# 个人角色人设（模板见 prompts/call_example.md；char_<id>.md 会自动生成）
+prompts/char_*.md
+prompts/call_*.md

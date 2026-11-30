@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 陪伴 · 控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div><b>AI 陪伴</b><small>只读旁观 · 治理控制台</small></div>
+    </div>
+    <div class="char-picker">
+      <label>当前角色</label>
+      <select id="charSelect"></select>
+    </div>
+    <nav id="nav">
+      <a class="nav-call" href="/call" target="_blank" rel="noopener">📞 打电话</a>
+      <button data-view="timeline" class="active">实时旁观</button>
+      <button data-view="memory">记忆</button>
+      <button data-view="contacts">联系人</button>
+      <button data-view="persona">人设工坊</button>
+      <button data-view="settings">系统设置</button>
+    </nav>
+    <div id="statusPill">连接中…</div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <h1 id="viewTitle">实时旁观</h1>
+      <div class="filters" id="filters"></div>
+    </header>
+    <section id="view"></section>
+  </main>
+</div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
