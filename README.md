@@ -25,6 +25,17 @@ python run.py --demo
 - 电话页：`http://127.0.0.1:<端口>/call`；
 - 依赖统一用 `pip install -r requirements.txt` 安装。
 
+## Windows 便携包
+
+如果不想让对方装 Python，可以构建内置运行时的免安装包：
+
+```powershell
+.\.venv\Scripts\python.exe tools\build_portable.py
+```
+
+产物：`dist/N01-win64-<版本>.zip`，解压后双击 `启动.bat` 即可。
+构建脚本会内置 Python 3.12 embeddable 和 `requirements.txt` 里的依赖，不包含 `.venv`、`data/`、记忆库或 API Key。
+
 ## 架构
 
 ```
