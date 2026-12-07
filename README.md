@@ -218,9 +218,22 @@ QQ bot 按角色分开：`qq.enabled` 是总开关，`qq.bots.<角色id>` 是各
 保存后自动重连，不用重启。老配置里只有一份全局 `qq.app_id/app_secret` 的，启动时
 自动归给第一个角色。
 
+## 开发说明
+
+本项目由 [@inhakuken](https://github.com/inhakuken) 独立设计、驱动与维护。
+
+系统的功能边界、模块分层、多租户记忆隔离、召回链路（改写 → 向量 + 关键词 → RRF → 重排）、
+心跳节奏，以及人设中的情绪与行为规则，均由作者以规格与提示词的形式定义；具体代码由 AI
+编程助手生成。作者通过真实环境运行、验收与迭代，确认行为符合预期。代码尚未逐行审查。
+
+尚未在真实环境验证的部分：`call/` 的实时音频链路、`app/qq/silk.py` 的 SILK 编解码、
+Windows 便携包在他人机器上的表现、多人并发与长时间运行的稳定性。
+
+代码主链路：`run.py` → `app/api/routes.py` → `app/chat/pipeline.py`。
+
 ## 关于
 
-本项目由 [@inhakuken](https://github.com/inhakuken) 独立开发与维护。
+本项目由 [@inhakuken](https://github.com/inhakuken) 独立设计与维护；代码主要由 AI 编程助手生成，具体分工见上一节。
 
 - 仓库：<https://github.com/inhakuken/N01>
 - 问题反馈：<https://github.com/inhakuken/N01/issues>
