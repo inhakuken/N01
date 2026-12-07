@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 讨论区
-    url: https://github.com
-    about: 想聊聊想法、展示你写的人设，欢迎去 Discussions
+  - name: 使用问题与讨论
+    url: https://github.com/inhakuken/N01/issues
+    about: 配置、部署、人设交流等非 Bug 话题，欢迎在 Issues 里提问

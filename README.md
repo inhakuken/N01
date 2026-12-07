@@ -203,6 +203,7 @@ memory/data/<id>.db               # 记忆库
 ## 电话（call/）
 
 - 与聊天完全独立的提示词链路：人设读 `prompts/call_<id>.md`
+- 人设模板：复制 `prompts/call_example.md` 为 `prompts/call_<id>.md`（如 `call_1.md`）再改
 - 全双工：服务端 VAD 自动断句，可插话打断
 - 浏览器采 16k PCM、播 24k PCM，中间由本服务转发到百炼 realtime
 - 参数在 `data/config.enc` 的 `call` 段（`session` / `response` 原样下发给协议）
@@ -216,3 +217,12 @@ QQ bot 按角色分开：`qq.enabled` 是总开关，`qq.bots.<角色id>` 是各
 `{enabled, app_id, app_secret, sandbox}`。控制台「人设工坊 → 角色设定 → QQ 机器人」
 保存后自动重连，不用重启。老配置里只有一份全局 `qq.app_id/app_secret` 的，启动时
 自动归给第一个角色。
+
+## 关于
+
+本项目由 [@inhakuken](https://github.com/inhakuken) 独立开发与维护。
+
+- 仓库：<https://github.com/inhakuken/N01>
+- 问题反馈：<https://github.com/inhakuken/N01/issues>
+- 许可证：MIT，见 [LICENSE](LICENSE)
+

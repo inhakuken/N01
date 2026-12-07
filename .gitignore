@@ -10,7 +10,7 @@ call/config.json
 memory/data/
 # 个人角色人设（模板见 prompts/call_example.md；char_<id>.md 会自动生成）
 prompts/char_*.md
-prompts/call_*.md
+prompts/call_[0-9]*.md
 # 便携包构建产物
 build/
 dist/
